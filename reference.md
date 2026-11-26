@@ -62,7 +62,7 @@ gemini -p "Reply with OK" -m gemini-4-carbon -o text
 | `--prompt` | `-p` | Run headless with this prompt (explicit non-interactive form) |
 | `--output-format` | `-o` | Output format: `text`, `json`, `stream-json` |
 | `--skip-trust` | | Trust the current directory. Required for scripted runs in untrusted dirs |
-| `--model` | `-m` | Model selection - always pass explicitly: `gemini-4-carbon` (default), `gemini-4-hydrogen` (fast), or `gemini-3.8-flash` (fallback) |
+| `--model` | `-m` | Model selection - always pass explicitly: `gemini-4-carbon` (default), `gemini-4-hydrogen` (fast), or `gemini-4-neon` (top tier) |
 
 ### Session Management
 
@@ -159,15 +159,15 @@ Real-time newline-delimited JSON events for monitoring long tasks.
 
 ### Available Models
 
-Only these three model IDs are allowed. Always pass `-m` explicitly - never rely on the CLI default.
+Only these three model IDs are allowed, all Gemini 4. Always pass `-m` explicitly - never rely on the CLI default.
 
-| Model | Use Case |
-|-------|----------|
-| `gemini-4-carbon` | Default for everything: code generation, reviews, architecture analysis, research, long multi-turn work |
-| `gemini-4-hydrogen` | The fast Gemini 4 model: quick questions, short summaries, formatting, small reviews, parallel fan-out |
-| `gemini-3.8-flash` | Fallback only, when carbon is rate-limited or unavailable |
+| Tier | Model | Use Case |
+|------|-------|----------|
+| Good | `gemini-4-hydrogen` | The fast model: quick questions, short summaries, formatting, small reviews, parallel fan-out |
+| Better | `gemini-4-carbon` | Default for everything: code generation, reviews, architecture analysis, research, long multi-turn work |
+| Best | `gemini-4-neon` | The top tier: the hardest problems, where a better answer is worth waiting for |
 
-Carbon and Hydrogen both think before answering. Hydrogen responds faster, so pick it when you are waiting on the result and the task is small or simple. When unsure, use Carbon.
+All three always think before answering. Hydrogen responds fastest, so pick it when you are waiting on the result and the task is small or simple. Neon is the least tested and can have a long tail, so reserve it for work that needs it. When unsure, use Carbon. See SKILL.md for the benchmark behind the tiers.
 
 ### Usage
 ```bash
@@ -177,8 +177,11 @@ gemini "complex task" -m gemini-4-carbon -o text
 # Fast
 gemini "simple task" -m gemini-4-hydrogen -o text
 
+# Top tier
+gemini "hard task" -m gemini-4-neon -o text
+
 # Fallback only when carbon is unavailable
-gemini "simple task" -m gemini-3.8-flash -o text
+gemini "simple task" -m gemini-4-hydrogen -o text
 ```
 
 ## Configuration Files
@@ -286,7 +289,7 @@ A resumed run returns the same `session_id`, which is how you confirm the follow
 - Typical wait: 1-5 seconds
 
 ### Mitigation
-1. Let auto-retry finish on `gemini-4-carbon`, then fall back to `gemini-3.8-flash` if it stays limited
+1. Let auto-retry finish on `gemini-4-carbon`, then fall back to `gemini-4-hydrogen` if it stays limited
 2. Batch operations into single prompts
 3. Run long tasks in background
 

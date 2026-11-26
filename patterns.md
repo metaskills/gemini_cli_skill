@@ -95,9 +95,11 @@ Three model IDs, nothing else. Always pass `-m` explicitly.
 ```
 Is gemini-4-carbon available (not rate-limited or erroring)?
 ├── Yes → Is the task small or simple, and are you waiting on the answer?
-│         ├── Yes → -m gemini-4-hydrogen  (the fast model)
-│         └── No  → -m gemini-4-carbon    (the default for everything else)
-└── No  → -m gemini-3.8-flash  (fallback only)
+│         ├── Yes → -m gemini-4-hydrogen  (good: the fast model)
+│         └── No  → Is it a hard problem where a better answer is worth the wait?
+│                   ├── Yes → -m gemini-4-neon    (best: the top tier)
+│                   └── No  → -m gemini-4-carbon  (better: the default)
+└── No  → -m gemini-4-hydrogen  (fallback only)
 ```
 
 ### Examples
@@ -107,6 +109,9 @@ gemini "Analyze codebase architecture" -m gemini-4-carbon -o text
 
 # Quick: Simple formatting
 gemini "Format this JSON" -m gemini-4-hydrogen -o text
+
+# Hard: Tricky bug where a wrong answer is expensive
+gemini "Find the race condition in @src/queue.js" -m gemini-4-neon -o text
 
 # Trivial: One-liner
 gemini "What is 2+2?" -m gemini-4-hydrogen -o text
@@ -125,10 +130,10 @@ Strategies for working within rate limits.
 ### Approach 1: Let Auto-Retry Handle It
 Default behavior - CLI retries automatically with backoff.
 
-### Approach 2: Fall Back to Flash
+### Approach 2: Fall Back to Hydrogen
 ```bash
 # Only after carbon keeps hitting rate limits
-gemini "[task]" --yolo -m gemini-3.8-flash -o text
+gemini "[task]" --yolo -m gemini-4-hydrogen -o text
 ```
 
 Switch back to `-m gemini-4-carbon` once the limit clears.

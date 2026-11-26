@@ -5,26 +5,29 @@ description: Wield Google's Gemini CLI as a powerful auxiliary tool for code gen
 
 # Gemini CLI Integration Skill
 
-This skill enables Claude Code to effectively orchestrate Gemini CLI (verified against v0.64.0) for code generation, review, analysis, and multi-turn delegation.
+This skill enables Claude Code to effectively orchestrate Gemini CLI (verified against v0.68.0) for code generation, review, analysis, and multi-turn delegation.
 
 ## Model Rule (Mandatory)
 
-Every `gemini` invocation must pass `-m` explicitly. Only three model IDs are permitted:
+Every `gemini` invocation must pass `-m` explicitly. Only three model IDs are permitted, all from the Gemini 4 family:
 
-- `gemini-4-carbon` - the default, use it for everything unless a task clearly calls for speed
-- `gemini-4-hydrogen` - the fast Gemini 4 model, use it when a quick turnaround matters more than anything else
-- `gemini-3.8-flash` - fallback only, when `gemini-4-carbon` is rate-limited or unavailable
+- `gemini-4-carbon` - the default, use it for everything unless a task clearly calls for speed or for the hardest problems
+- `gemini-4-hydrogen` - the fast model, use it when a quick turnaround matters more than anything else
+- `gemini-4-neon` - the top tier, use it when answer quality matters more than time or cost
 
 Never omit `-m` and never use any other model ID.
 
-### Carbon vs Hydrogen
+### Good, Better, Best
 
-Both are Gemini 4 models and both always do some thinking before they answer.
+| Tier | Model | Pick it when | What the benchmark showed |
+|------|-------|--------------|---------------------------|
+| Good | `gemini-4-hydrogen` | You are waiting on the answer and the job is small or simple: quick questions, short summaries, formatting, small reviews, parallel fan-out | Fastest of the three (p50 ~2.1s, p95 ~3s at LOW) with the tightest tail. Always thinks a little, so it is never free |
+| Better | `gemini-4-carbon` | Everything else: code generation, reviews, architecture analysis, research, long multi-turn work | p50 ~4.1s, p95 ~7s at LOW. Reliable on normal work. Slow and unreliable under heavy thinking (p50 ~47s at HIGH) |
+| Best | `gemini-4-neon` | The hardest problems, where a better answer is worth waiting for: tricky debugging, deep reviews, design decisions | Spot check only. p50 ~4.2s but a long tail (p95 ~36s at LOW). Least tested of the three |
 
-- **Carbon** is the general-purpose default. Reach for it on code generation, reviews, architecture analysis, research, and long multi-turn work.
-- **Hydrogen** is the speed pick. It responds noticeably faster, so use it for quick questions, short summaries, formatting, small reviews, and fan-out jobs where many calls run in parallel.
+The numbers come from a load test of structured JSON calls through the Gemini API with 300 requests in flight, not from the CLI. They measure speed, reliability, and cost, not answer quality, so treat the tier order as guidance. Prices change, so check current Gemini pricing before fanning out many calls on any tier.
 
-If you are unsure, use Carbon. Switch a task to Hydrogen when you are waiting on the answer and the job is small or simple.
+If you are unsure, use Carbon. Move down to Hydrogen when the job is small and you are waiting. Move up to Neon when the job is hard and a wrong answer is expensive.
 
 ## When to Use This Skill
 
@@ -85,8 +88,8 @@ Key flags:
 
 - `--yolo` or `-y`: Auto-approve all tool calls
 - `-m gemini-4-carbon`: Required on every call (see Model Rule above)
-- `-m gemini-4-hydrogen`: The fast option for quick, simple tasks (see Carbon vs Hydrogen above)
-- `-m gemini-3.8-flash`: Fallback only, when carbon is rate-limited or unavailable
+- `-m gemini-4-hydrogen`: The fast option for quick, simple tasks (see Good, Better, Best above)
+- `-m gemini-4-neon`: The top tier for the hardest problems
 - `-o text`: Human-readable output
 - `-o json`: Structured output with stats
 
@@ -260,10 +263,16 @@ gemini "Use codebase_investigator to analyze this project" -m gemini-4-carbon -o
 gemini "What are the latest [topic]? Use Google Search." -m gemini-4-carbon -o text
 ```
 
+### Hard Problems (Top Tier)
+
+```bash
+gemini "[prompt]" -m gemini-4-neon -o text
+```
+
 ### Fallback Model (Only When Carbon Is Unavailable)
 
 ```bash
-gemini "[prompt]" -m gemini-3.8-flash -o text
+gemini "[prompt]" -m gemini-4-hydrogen -o text
 ```
 
 ## Error Handling
@@ -271,7 +280,7 @@ gemini "[prompt]" -m gemini-3.8-flash -o text
 ### Rate Limit Exceeded
 
 - CLI auto-retries with backoff
-- Let the retry finish on `-m gemini-4-carbon`; drop to `-m gemini-3.8-flash` only if carbon stays rate-limited
+- Let the retry finish on `-m gemini-4-carbon`; drop to `-m gemini-4-hydrogen` only if carbon stays rate-limited
 - Run in background for long operations
 
 ### Command Failures

@@ -110,7 +110,7 @@ Ready-to-use templates for:
 - **File Attachments** - `@path` for text, images, PDFs, and whole directories
 - **Generate-Review-Fix** - Quality assurance cycle
 - **Background Execution** - Parallel task processing
-- **Model Selection** - `gemini-4-carbon` by default, `gemini-4-hydrogen` when you want speed, `gemini-3.8-flash` as a fallback only
+- **Model Selection** - Good, better, best across the Gemini 4 family: `gemini-4-hydrogen` (good, fast), `gemini-4-carbon` (better, the default), `gemini-4-neon` (best, hardest problems)
 - **Rate Limit Handling** - Strategies for free tier limits
 
 ### Gemini's Unique Tools
@@ -137,8 +137,11 @@ gemini "Use codebase_investigator to analyze this project" -m gemini-4-carbon -o
 # Quick answer, use the fast model
 gemini "Summarize @notes.md in five bullets" -m gemini-4-hydrogen -o text
 
+# Hardest problems, use the top tier
+gemini "[prompt]" -m gemini-4-neon -o text
+
 # Fallback, only when carbon is rate-limited or unavailable
-gemini "[prompt]" -m gemini-3.8-flash -o text
+gemini "[prompt]" -m gemini-4-hydrogen -o text
 
 # Multi-turn thread with attachments
 SID=$(uuidgen | tr 'A-Z' 'a-z')
